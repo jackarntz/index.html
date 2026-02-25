@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TURBO BOWL</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#0a0a0f;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;min-height:100vh;font-family:'Orbitron',monospace;color:#fff;overflow:hidden}
+  #title-screen{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;background:#0a0a0f;z-index:100}
+  #title-screen h1{font-size:72px;font-weight:900;color:#00ff88;
+    text-shadow:0 0 30px #00ff88,0 0 60px #00aa55;letter-spacing:8px;animation:pulse 2s ease-in-out infinite}
+  .sub{font-family:'Share Tech Mono',monospace;color:#888;font-size:13px;margin-top:12px;letter-spacing:3px}
+  .ctrl-box{margin-top:34px;background:rgba(0,255,136,0.05);border:1px solid rgba(0,255,136,0.2);
+    padding:22px 44px;border-radius:10px;text-align:center}
+  .ctrl-box h3{font-size:11px;letter-spacing:4px;color:#00ff88;margin-bottom:12px}
+  .ctrl-box p{font-family:'Share Tech Mono',monospace;font-size:12px;color:#aaa;line-height:2.3}
+  .ctrl-box b{color:#fff}
+  .legend{margin-top:22px;font-family:'Share Tech Mono',monospace;font-size:11px;
+    color:#555;text-align:center;line-height:2.2}
+  .legend span{color:#ffcc00}
+  #start-btn{margin-top:34px;background:transparent;border:2px solid #00ff88;color:#00ff88;
+    font-family:'Orbitron',monospace;font-size:16px;letter-spacing:4px;padding:14px 50px;
+    cursor:pointer;transition:all .2s;animation:blink 1.2s ease-in-out infinite}
+  #start-btn:hover{background:#00ff88;color:#0a0a0f;box-shadow:0 0 30px #00ff88}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+  @keyframes pulse{0%,100%{text-shadow:0 0 30px #00ff88,0 0 60px #00aa55}
+    50%{text-shadow:0 0 60px #00ff88,0 0 120px #00aa55,0 0 200px #00ff88}}
+  #hud{display:flex;align-items:center;justify-content:space-between;width:800px;padding:8px 0}
+  .score-box{display:flex;align-items:center;gap:12px}
+  .team-label{font-size:11px;letter-spacing:3px}
+  .score{font-size:38px;font-weight:900}
+  .team1 .team-label,.team1 .score{color:#00ff88;text-shadow:0 0 15px #00ff88}
+  .team2 .team-label,.team2 .score{color:#ff4455;text-shadow:0 0 15px #ff4455}
+  .ai-tag{font-family:'Share Tech Mono',monospace;font-size:9px;color:#ff4455;
+    border:1px solid #ff4455;padding:2px 6px;border-radius:3px;letter-spacing:2px;opacity:.7}
+  .hud-center{text-align:center}
+  .down-info{font-family:'Share Tech Mono',monospace;font-size:11px;color:#888;letter-spacing:2px}
+  .poss{font-size:10px;color:#ffcc00;margin-top:4px}
+  .pu-row{display:flex;gap:8px;margin-top:5px;justify-content:center}
+  .pu-badge{font-size:14px;opacity:.22;transition:opacity .3s}
+  .pu-badge.active{opacity:1;filter:drop-shadow(0 0 5px gold)}
+  canvas{display:block;border:2px solid #1a1a2e;
+    box-shadow:0 0 40px rgba(0,255,136,.12),0 0 80px rgba(0,0,0,.8)}
+  #msg{height:28px;display:flex;align-items:center;justify-content:center;
+    font-family:'Share Tech Mono',monospace;font-size:13px;letter-spacing:3px;
+    color:#ffcc00;text-shadow:0 0 10px #ffcc00}
+  #game-over{position:absolute;inset:0;display:none;flex-direction:column;
+    align-items:center;justify-content:center;background:rgba(0,0,0,.88);z-index:50}
+  #go-title{font-size:58px;font-weight:900;letter-spacing:6px}
+  .win-green{color:#00ff88;text-shadow:0 0 30px #00ff88}
+  .win-red{color:#ff4455;text-shadow:0 0 30px #ff4455}
+  #go-score{font-family:'Share Tech Mono',monospace;font-size:22px;color:#fff;margin:18px 0}
+  #restart-btn{background:transparent;border:2px solid #ffcc00;color:#ffcc00;
+    font-family:'Orbitron',monospace;font-size:14px;letter-spacing:4px;padding:12px 40px;
+    cursor:pointer;transition:all .2s}
+  #restart-btn:hover{background:#ffcc00;color:#0a0a0f}
+</style>
+</head>
+<body>
+
+<div id="title-screen">
+  <h1>TURBO BOWL</h1>
+  <div class="sub">1 PLAYER VS CPU</div>
+  <div class="ctrl-box">
+    <h3>🏈 YOUR CONTROLS — TEAM GREEN</h3>
+    <p>
+      <b>W A S D</b> — Move your player<br>
+      <b>SPACE</b> — Snap ball / Throw pass<br>
+      <b>E</b> — Fire lightning strike! (when held)
+    </p>
+  </div>
+  <div class="legend">
+    <span>🚀 Speed Boost</span> — Run over it for turbo speed (5 sec)<br>
+    <span>⚡ Lightning Bolt</span> — Pick up then press <span>E</span> to stun all CPU players!<br>
+    First to score <span>3 touchdowns</span> wins the game.
+  </div>
+  <button id="start-btn" onclick="startGame()">KICK OFF</button>
+</div>
+
+<div id="hud">
+  <div class="score-box team1">
+    <div class="team-label">YOU</div>
+    <div class="score" id="score1">0</div>
+    <div class="pu-row">
+      <span class="pu-badge" id="p1-speed">🚀</span>
+      <span class="pu-badge" id="p1-bolt">⚡</span>
+    </div>
+  </div>
+  <div class="hud-center">
+    <div class="down-info" id="down-info">PRESS SPACE TO BEGIN</div>
+    <div class="poss" id="poss-info"></div>
+  </div>
+  <div class="score-box team2" style="flex-direction:row-reverse">
+    <div>
+      <div class="team-label" style="text-align:right">CPU</div>
+      <div class="ai-tag">A.I.</div>
+    </div>
+    <div class="score" id="score2">0</div>
+    <div class="pu-row">
+      <span class="pu-badge" id="p2-speed">🚀</span>
+      <span class="pu-badge" id="p2-bolt">⚡</span>
+    </div>
+  </div>
+</div>
+
+<canvas id="gameCanvas" width="800" height="500"></canvas>
+<div id="msg"></div>
+
+<div id="game-over">
+  <div id="go-title">GAME OVER</div>
+  <div id="go-score"></div>
+  <button id="restart-btn" onclick="restartGame()">PLAY AGAIN</button>
+</div>
+
+<script>
+const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
+const W=800,H=500,FT=40,FB=460,EZ=60;
+let state,keys={},parts=[],lastT=0;
+
+// ── INIT ──────────────────────────────────────────────────────────
+function mkState(){
+  return{
+    phase:'newplay',
+    possession:1,
+    score:[0,0],
+    down:1,ytg:80,
+    los:300,
+    active:false,
+    ball:{x:300,y:250,vx:0,vy:0,carrier:null,air:false,tgt:null},
+    pl:mkPlayers(),
+    pups:[],puTimer:200,
+    boost:[0,0],
+    bolt:[false,false],
+    msgTimer:0,
+    ai:{snapTimer:0,decision:'run',passTgt:4,boltCooldown:0}
+  };
+}
+function mkPlayers(){
+  // 0-2 = YOU (green), 3-5 = CPU (red)
+  return[
+    {id:0,team:1,role:'qb',x:300,y:250,vx:0,vy:0,spd:3.2,ball:true, stun:0,col:'#00ff88'},
+    {id:1,team:1,role:'wr',x:340,y:175,vx:0,vy:0,spd:3.8,ball:false,stun:0,col:'#00cc66'},
+    {id:2,team:1,role:'wr',x:340,y:325,vx:0,vy:0,spd:3.8,ball:false,stun:0,col:'#00cc66'},
+    {id:3,team:2,role:'qb',x:500,y:250,vx:0,vy:0,spd:3.2,ball:false,stun:0,col:'#ff4455'},
+    {id:4,team:2,role:'wr',x:460,y:190,vx:0,vy:0,spd:3.8,ball:false,stun:0,col:'#cc2233'},
+    {id:5,team:2,role:'wr',x:460,y:310,vx:0,vy:0,spd:3.8,ball:false,stun:0,col:'#cc2233'},
+  ];
+}
+function resetPlay(s){
+  const los=s.los, off=s.possession;
+  s.ball={x:los,y:250,vx:0,vy:0,carrier:null,air:false,tgt:null};
+  s.boost=[0,0]; s.bolt=[false,false];
+
+  // Defenders must not spawn past the end zone boundary
+  // Player attacks right (toward x=800), CPU attacks left (toward x=0)
+  if(off===1){
+    // Player offense: defenders are ahead of LOS, capped to stay inside field
+    const defX = Math.min(W - EZ - 20, los + 110);
+    const dbX  = Math.min(W - EZ - 20, los + 130);
+    set(s,0,los,   250,true );
+    set(s,1,los+30,175,false);
+    set(s,2,los+30,325,false);
+    set(s,3,defX,  250,false);
+    set(s,4,dbX,   190,false);
+    set(s,5,dbX,   310,false);
+    s.ball.carrier=0; s.pl[0].ball=true;
+  }else{
+    // CPU offense: player defenders are ahead of LOS toward left, capped
+    const defX = Math.max(EZ + 20, los - 110);
+    const dbX  = Math.max(EZ + 20, los - 130);
+    set(s,0,defX,  250,false);
+    set(s,1,dbX,   190,false);
+    set(s,2,dbX,   310,false);
+    set(s,3,los,   250,true );
+    set(s,4,los-30,175,false);
+    set(s,5,los-30,325,false);
+    s.ball.carrier=3; s.pl[3].ball=true;
+  }
+  s.active=false; s.phase='newplay';
+  s.ai={snapTimer:50+Math.random()*50,decision:Math.random()<.45?'pass':'run',passTgt:Math.random()<.5?4:5,boltCooldown:0};
+}
+function set(s,i,x,y,ball){
+  s.pl[i]={...s.pl[i],x,y,vx:0,vy:0,ball,stun:0};
+}
+
+// ── INPUT ─────────────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+  if(e.code==='Space') playerAction();
+  if(e.code==='KeyE')  playerBolt();
+});
+document.addEventListener('keyup',e=>{keys[e.code]=false});
+
+function playerBolt(){
+  const s=state;
+  if(!s.active||s.phase==='gameover')return;
+  if(s.bolt[0]){
+    s.bolt[0]=false;
+    lightning(s,1);
+  }
+}
+
+function playerAction(){
+  const s=state;
+  if(s.phase==='gameover')return;
+
+  // Snap ball on offense when not yet active
+  if(!s.active){
+    if(s.possession===1) snap(s);
+    return;
+  }
+
+  // Throw pass as QB when on offense
+  if(s.possession===1 && s.ball.carrier===0 && !s.ball.air) playerThrow(s);
+}
+function snap(s){s.active=true;s.phase='active';showMsg('');}
+function playerThrow(s){
+  const qb=s.pl[0];
+  let best=1,bestScore=-999;
+  for(const ri of[1,2]){
+    const wr=s.pl[ri];
+    const df=wr.x-qb.x;
+    let md=9999;
+    for(let di=3;di<=5;di++)md=Math.min(md,d(wr,s.pl[di]));
+    const sc=df*.6+md*.4;
+    if(sc>bestScore){bestScore=sc;best=ri;}
+  }
+  throwBall(s,0,best);
+}
+function throwBall(s,fi,ti){
+  const f=s.pl[fi],t=s.pl[ti];
+  const dd=d(f,t)||1, spd=9;
+  s.ball.vx=(t.x-f.x)/dd*spd; s.ball.vy=(t.y-f.y)/dd*spd;
+  s.ball.carrier=null; s.ball.air=true; s.ball.tgt=ti;
+  f.ball=false;
+  burst(f.x,f.y,'#ffff88',8);
+}
+function lightning(s,team){
+  // team 1 = player fired: stun CPU players [3,4,5]
+  // team 2 = CPU fired: stun player's players [0,1,2]
+  const idxs = team===1 ? [3,4,5] : [0,1,2];
+  for(const i of idxs){s.pl[i].stun=130;boltBurst(s.pl[i].x,s.pl[i].y);}
+  showMsg(team===1?'⚡ YOU ZAPPED THE CPU!':'⚡ CPU LIGHTNING STRIKE!',100);
+}
+
+// ── AI ────────────────────────────────────────────────────────────
+function runAI(s,dt){
+  const ai=s.ai;
+  // ─ snap when CPU has possession ─
+  if(!s.active){
+    if(s.possession===2){
+      ai.snapTimer-=dt;
+      if(ai.snapTimer<=0){s.active=true;s.phase='active';showMsg('');}
+    }
+    return;
+  }
+
+  if(s.possession===2){
+    // Offense
+    const qb=s.pl[3],wr1=s.pl[4],wr2=s.pl[5];
+
+    // WRs run routes downfield — no boost unless they have the ball
+    if(!wr1.ball&&wr1.stun<=0) toward(wr1, qb.x-100-(Date.now()/28%90), 165, 3.8);
+    if(!wr2.ball&&wr2.stun<=0) toward(wr2, qb.x-100-(Date.now()/28%90), 335, 3.8);
+
+    if(qb.stun<=0){
+      const qbBst=carrierBoost(s,3);
+      if(ai.decision==='run'){
+        qb.x-=3.0*qbBst; qb.y+=(250-qb.y)*.05; clamp(qb);
+      } else if(ai.decision==='pass'&&s.ball.carrier===3){
+        const tgt=s.pl[ai.passTgt];
+        if(qb.x-tgt.x>70||qb.x<220){
+          throwBall(s,3,ai.passTgt);
+          ai.decision='wait';
+        } else {
+          qb.x+=0.7; qb.y+=(250-qb.y)*.04; clamp(qb);
+        }
+      } else if(ai.decision==='scramble'){
+        qb.x-=3.5*qbBst; qb.y+=(250-qb.y)*.07; clamp(qb);
+      }
+    }
+    // WR carrier runs — boost only if they have the ball
+    for(const ri of[4,5]){
+      const wr=s.pl[ri];
+      if(wr.ball&&wr.stun<=0){wr.x-=3.6*carrierBoost(s,ri);wr.y+=(250-wr.y)*.06;clamp(wr);}
+    }
+    // bolt usage
+    if(s.bolt[1]){
+      ai.boltCooldown-=dt;
+      if(ai.boltCooldown<=0){
+        const nearest=Math.min(...[0,1,2].map(i=>d(s.pl[i],qb)));
+        if(nearest<170){s.bolt[1]=false;lightning(s,2);ai.boltCooldown=300;}
+      }
+    }
+    // AI picks up nearby powerups
+    for(const pu of s.pups){
+      for(const pi of[3,4,5]){
+        const p=s.pl[pi];
+        if(d(p,pu)<65&&p.stun<=0) toward(p,pu.x,pu.y,3.2);
+      }
+    }
+  }
+
+  if(s.possession===1){
+    const bst=1; // defenders never get speed boost — only ball carrier does
+    let bX,bY,bVx=0,bVy=0;
+    if(s.ball.air){
+      bX=s.ball.x; bY=s.ball.y; bVx=s.ball.vx; bVy=s.ball.vy;
+    } else if(s.ball.carrier!=null){
+      const car=s.pl[s.ball.carrier];
+      bX=car.x; bY=car.y;
+      bVx=car.vx||0; bVy=car.vy||0;
+    } else {
+      bX=s.ball.x; bY=s.ball.y;
+    }
+
+    const angles=[0,-0.9,0.9];
+    const interceptDist=[80,60,60];
+    [3,4,5].forEach((di,i)=>{
+      if(s.pl[di].stun>0)return;
+      const def=s.pl[di];
+      const lookAhead=interceptDist[i];
+      const tX=bX+bVx*lookAhead*0.18;
+      const tY=bY+bVy*lookAhead*0.18;
+      const distToBall=Math.sqrt((tX-def.x)**2+(tY-def.y)**2)||1;
+      const baseAngle=Math.atan2(tY-def.y,tX-def.x);
+      const closeness=Math.max(0,1-distToBall/200);
+      const finalAngle=baseAngle+angles[i]*(1-closeness);
+      const spd=3.1*bst;
+      def.x+=Math.cos(finalAngle)*spd;
+      def.y+=Math.sin(finalAngle)*spd;
+      clamp(def);
+    });
+  }
+
+  if(s.possession===2){
+    // Player's defenders (0,1,2) auto-chase CPU ball carrier with intercept angles
+    const bst=1; // defenders never get speed boost
+    let bX,bY,bVx=0,bVy=0;
+    if(s.ball.air){
+      bX=s.ball.x; bY=s.ball.y; bVx=s.ball.vx; bVy=s.ball.vy;
+    } else if(s.ball.carrier!=null){
+      const car=s.pl[s.ball.carrier];
+      bX=car.x; bY=car.y;
+      bVx=car.vx||0; bVy=car.vy||0;
+    } else {
+      bX=s.ball.x; bY=s.ball.y;
+    }
+
+    const angles=[0,-0.9,0.9];
+    const interceptDist=[80,60,60];
+    [0,1,2].forEach((di,i)=>{
+      if(s.pl[di].stun>0)return;
+      const def=s.pl[di];
+      const lookAhead=interceptDist[i];
+      const tX=bX+bVx*lookAhead*0.18;
+      const tY=bY+bVy*lookAhead*0.18;
+      const distToBall=Math.sqrt((tX-def.x)**2+(tY-def.y)**2)||1;
+      const baseAngle=Math.atan2(tY-def.y,tX-def.x);
+      const closeness=Math.max(0,1-distToBall/200);
+      const finalAngle=baseAngle+angles[i]*(1-closeness);
+      const spd=3.1*bst;
+      def.x+=Math.cos(finalAngle)*spd;
+      def.y+=Math.sin(finalAngle)*spd;
+      clamp(def);
+    });
+  }
+}
+// Returns boost multiplier — only applies to the actual ball carrier
+function carrierBoost(s,idx){
+  const p=s.pl[idx];
+  return (p.ball && s.boost[p.team-1]>0) ? 1.85 : 1;
+}
+function toward(p,tx,ty,spd){
+  const dx=tx-p.x,dy=ty-p.y,dd=Math.sqrt(dx*dx+dy*dy)||1;
+  const mx=dx/dd*spd, my=dy/dd*spd;
+  p.vx=mx; p.vy=my;
+  p.x+=mx; p.y+=my; clamp(p);
+}
+
+// ── PLAYER MOVEMENT ───────────────────────────────────────────────
+function movePlayer(s){
+  let ctrl=null;
+  for(let i=0;i<=2;i++){if(s.pl[i].ball){ctrl=s.pl[i];break;}}
+  if(!ctrl)ctrl=s.pl[0];
+  if(ctrl.stun>0)return;
+  const spd=ctrl.spd*(ctrl.ball && s.boost[0]>0 ? 1.85 : 1);
+  const prevX=ctrl.x, prevY=ctrl.y;
+  if(keys['KeyW']||keys['ArrowUp'])   ctrl.y-=spd;
+  if(keys['KeyS']||keys['ArrowDown']) ctrl.y+=spd;
+  if(keys['KeyA']||keys['ArrowLeft']) ctrl.x-=spd;
+  if(keys['KeyD']||keys['ArrowRight'])ctrl.x+=spd;
+  clamp(ctrl);
+  // Store velocity for AI intercept prediction
+  ctrl.vx=ctrl.x-prevX;
+  ctrl.vy=ctrl.y-prevY;
+  // Auto-route WRs
+  if(s.possession===1){
+    for(const ri of[1,2]){
+      const wr=s.pl[ri];
+      if(wr.ball||wr.stun>0)continue;
+      const spread=ri===1?-80:80;
+      toward(wr,Math.min(W-EZ-15,wr.x+4),250+spread,3.7);
+    }
+  }
+}
+
+// ── BALL ──────────────────────────────────────────────────────────
+function updateBall(s){
+  if(s.ball.carrier!=null){
+    const c=s.pl[s.ball.carrier];
+    s.ball.x=c.x; s.ball.y=c.y; return;
+  }
+  if(!s.ball.air)return;
+  s.ball.x+=s.ball.vx; s.ball.y+=s.ball.vy;
+  // Catch by target
+  if(s.ball.tgt!=null){
+    const t=s.pl[s.ball.tgt];
+    if(d({x:s.ball.x,y:s.ball.y},t)<27){
+      s.ball.air=false; s.ball.carrier=s.ball.tgt;
+      t.ball=true; s.ball.tgt=null;
+      burst(t.x,t.y,'#00ffcc',10); showMsg('CAUGHT!',55);
+      return;
+    }
+  }
+  // Interception
+  const defIdxs=s.possession===1?[3,4,5]:[0,1,2];
+  for(const di of defIdxs){
+    const def=s.pl[di];
+    if(def.stun>0)continue;
+    if(d({x:s.ball.x,y:s.ball.y},def)<22){
+      s.ball.air=false; s.ball.carrier=di; def.ball=true; s.ball.tgt=null;
+      s.possession=s.possession===1?2:1; s.down=1; s.ytg=80;
+      showMsg('INTERCEPTION!',140);
+      s.phase='paused';
+      setTimeout(()=>{
+        resetPlay(s);
+        if(s.possession===2)s.ai.snapTimer=80;
+        updHUD(s);
+        showMsg(s.possession===1?'PRESS SPACE TO SNAP':'CPU BALL — DEFEND!',160);
+      },1200);
+      return;
+    }
+  }
+  // OOB
+  if(s.ball.x<0||s.ball.x>W||s.ball.y<FT||s.ball.y>FB){
+    s.ball.air=false; s.ball.tgt=null;
+    incomplete(s);
+  }
+}
+
+// ── TACKLE ────────────────────────────────────────────────────────
+function checkTackle(s){
+  if(s.ball.air||s.ball.carrier==null)return;
+  const car=s.pl[s.ball.carrier];
+  const defTeam=s.possession===1?2:1;
+  const defIdxs=defTeam===1?[0,1,2]:[3,4,5];
+  for(const di of defIdxs){
+    const def=s.pl[di];
+    if(def.stun>0)continue;
+    if(d(car,def)<22){doTackle(s,car);return;}
+  }
+}
+function doTackle(s,car){
+  burst(car.x,car.y,'#ff8800',12);
+  const dir=s.possession===1?1:-1;
+  // Each pixel = 1 yard for simplicity; positive gain moves toward scoring
+  const gain=Math.round((car.x-s.los)*dir);
+  s.ytg=s.ytg-gain;
+  // Clamp LOS inside playable field (not into end zones)
+  s.los=Math.max(EZ+5, Math.min(W-EZ-5, car.x));
+  car.ball=false; s.ball.carrier=null;
+
+  if(s.ytg<=0){
+    // First down!
+    s.down=1; s.ytg=80;
+    showMsg('FIRST DOWN!',90);
+  } else {
+    s.down++;
+    if(s.down>4){
+      s.possession=s.possession===1?2:1;
+      s.down=1; s.ytg=80; s.los=300;
+      showMsg('TURNOVER ON DOWNS!',140);
+    } else {
+      showMsg(`TACKLED! ${ord(s.down)} & ${Math.max(1,Math.ceil(s.ytg/8))}`,80);
+    }
+  }
+  s.phase='paused';
+  setTimeout(()=>{
+    resetPlay(s);
+    if(s.possession===2)s.ai.snapTimer=80;
+    updHUD(s);
+    showMsg(s.possession===1?'PRESS SPACE TO SNAP':'CPU BALL — DEFEND!',180);
+  },900);
+}
+function incomplete(s){
+  s.down++;
+  if(s.down>4){s.possession=s.possession===1?2:1;s.down=1;s.ytg=80;showMsg('TURNOVER ON DOWNS!',140);}
+  else showMsg(`INCOMPLETE — ${ord(s.down)} & ${Math.max(1,Math.ceil(s.ytg/8))}`,90);
+  s.phase='paused';
+  setTimeout(()=>{
+    resetPlay(s);
+    if(s.possession===2)s.ai.snapTimer=80;
+    updHUD(s);
+    showMsg(s.possession===1?'PRESS SPACE TO SNAP':'CPU BALL — DEFEND!',160);
+  },800);
+}
+
+// ── TOUCHDOWN ─────────────────────────────────────────────────────
+function checkTD(s){
+  if(s.ball.carrier==null)return;
+  const car=s.pl[s.ball.carrier];
+  const scored=(car.team===1&&car.x>=W-EZ)||(car.team===2&&car.x<=EZ);
+  if(!scored)return;
+  const team=car.team;
+  s.score[team-1]++;
+  burst(car.x,car.y,team===1?'#00ff88':'#ff4455',50);
+  showMsg(team===1?'🏈 TOUCHDOWN! YOU SCORE!':'🏈 CPU SCORES!',200);
+  s.phase='paused';
+  if(s.score[team-1]>=3){setTimeout(()=>endGame(team),1800);return;}
+  s.possession=s.possession===1?2:1; s.down=1; s.ytg=80; s.los=300;
+  setTimeout(()=>{
+    resetPlay(s);
+    if(s.possession===2)s.ai.snapTimer=90;
+    updHUD(s);
+    showMsg(s.possession===1?'PRESS SPACE TO SNAP':'CPU BALL — DEFEND!',180);
+  },2200);
+}
+
+// ── POWERUPS ─────────────────────────────────────────────────────
+function spawnPU(s){
+  const m=80;
+  s.pups.push({
+    type:Math.random()<.5?'speed':'bolt',
+    x:m+Math.random()*(W-2*m),
+    y:FT+20+Math.random()*(FB-FT-40),
+    r:14, pulse:Math.random()*Math.PI*2
+  });
+}
+function checkPUPickup(s){
+  outer:for(let i=s.pups.length-1;i>=0;i--){
+    const pu=s.pups[i];
+    for(const p of s.pl){
+      if(p.stun>0)continue;
+      if(d(p,pu)<pu.r+13){
+        const t=p.team-1; // 0=player's team, 1=CPU team
+        if(pu.type==='speed'){
+          s.boost[t]=300;
+          burst(pu.x,pu.y,'#00ccff',14);
+          showMsg(t===0?'🚀 SPEED BOOST!':'CPU GOT SPEED BOOST!',80);
+        } else {
+          s.bolt[t]=true;
+          burst(pu.x,pu.y,'#ffcc00',14);
+          showMsg(t===0?'⚡ BOLT READY — PRESS E!':'CPU GRABBED LIGHTNING!',150);
+        }
+        s.pups.splice(i,1);
+        continue outer;
+      }
+    }
+  }
+}
+
+// ── PARTICLES ─────────────────────────────────────────────────────
+function burst(x,y,col,n){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,v=1+Math.random()*4;
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:50+Math.random()*20,ml:70,col,sz:2+Math.random()*2,type:'c'});
+  }
+}
+function boltBurst(x,y){
+  for(let i=0;i<14;i++){
+    const a=Math.random()*Math.PI*2,v=2+Math.random()*5;
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:55,ml:55,col:'#ffcc00',sz:3,type:'b'});
+  }
+}
+function tickParts(){
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.07;p.life--;
+    if(p.life<=0)parts.splice(i,1);
+  }
+}
+
+// ── UPDATE ────────────────────────────────────────────────────────
+function update(dt){
+  const s=state;
+  if(s.phase==='gameover'){tickParts();return;}
+
+  // Powerup spawn
+  s.puTimer-=dt;
+  if(s.puTimer<=0&&s.pups.length<5){spawnPU(s);s.puTimer=160+Math.random()*120;}
+  for(const pu of s.pups)pu.pulse+=.05;
+
+  // Stun / boost decay
+  for(const p of s.pl)if(p.stun>0)p.stun-=dt;
+  for(let i=0;i<2;i++)if(s.boost[i]>0)s.boost[i]-=dt;
+
+  // Msg decay
+  if(s.msgTimer>0){s.msgTimer-=dt;if(s.msgTimer<=0)document.getElementById('msg').textContent='';}
+
+  if(s.phase!=='active'&&s.phase!=='newplay'){tickParts();return;}
+
+  runAI(s,dt);
+
+  if(s.active){
+    movePlayer(s);
+    updateBall(s);
+    if(s.phase==='active')checkTackle(s);
+    if(s.phase==='active')checkTD(s);
+    checkPUPickup(s);
+  }
+
+  tickParts();
+  updHUD(s);
+}
+
+// ── HUD ───────────────────────────────────────────────────────────
+function showMsg(txt,dur=120){state.message=txt;state.msgTimer=dur;document.getElementById('msg').textContent=txt;}
+function updHUD(s){
+  document.getElementById('score1').textContent=s.score[0];
+  document.getElementById('score2').textContent=s.score[1];
+  const dn=['','1ST','2ND','3RD','4TH'];
+  const ytgYards=Math.max(1,Math.ceil(s.ytg/8));
+  document.getElementById('down-info').textContent=
+    (!s.active&&s.possession===1)?'PRESS SPACE TO SNAP':
+    (!s.active&&s.possession===2)?'CPU PREPARING...':
+    `${dn[s.down]||''} & ${ytgYards}`;
+  document.getElementById('poss-info').textContent=s.possession===1?'▶ YOUR BALL':'CPU BALL ◀';
+  document.getElementById('p1-speed').classList.toggle('active',s.boost[0]>0);
+  document.getElementById('p1-bolt').classList.toggle('active',s.bolt[0]);
+  document.getElementById('p2-speed').classList.toggle('active',s.boost[1]>0);
+  document.getElementById('p2-bolt').classList.toggle('active',s.bolt[1]);
+}
+function endGame(winner){
+  state.phase='gameover';
+  const go=document.getElementById('game-over');
+  const t=document.getElementById('go-title');
+  t.textContent=winner===1?'YOU WIN!':'CPU WINS!';
+  t.className=winner===1?'win-green':'win-red';
+  document.getElementById('go-score').textContent=`YOU ${state.score[0]}  —  CPU ${state.score[1]}`;
+  go.style.display='flex';
+}
+
+// ── DRAW ──────────────────────────────────────────────────────────
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  drawField(); drawPups(); drawParts(); drawBallInAir(); drawPlayers();
+}
+function drawField(){
+  const s=state;
+  const g=ctx.createLinearGradient(0,FT,0,FB);
+  g.addColorStop(0,'#0c2a0c');g.addColorStop(.5,'#1a481a');g.addColorStop(1,'#0c2a0c');
+  ctx.fillStyle=g; ctx.fillRect(0,FT,W,FB-FT);
+  ctx.globalAlpha=.05;
+  for(let i=0;i<10;i++){if(i%2===0){ctx.fillStyle='#fff';ctx.fillRect(EZ+i*(W-2*EZ)/10,FT,(W-2*EZ)/10,FB-FT);}}
+  ctx.globalAlpha=1;
+  // end zones
+  const e1=ctx.createLinearGradient(0,0,EZ,0);
+  e1.addColorStop(0,'rgba(0,200,100,.25)');e1.addColorStop(1,'rgba(0,200,100,0)');
+  ctx.fillStyle=e1;ctx.fillRect(0,FT,EZ,FB-FT);
+  const e2=ctx.createLinearGradient(W-EZ,0,W,0);
+  e2.addColorStop(0,'rgba(0,200,100,0)');e2.addColorStop(1,'rgba(0,200,100,.25)');
+  ctx.fillStyle=e2;ctx.fillRect(W-EZ,FT,EZ,FB-FT);
+  // yard lines
+  ctx.strokeStyle='rgba(255,255,255,.1)';ctx.lineWidth=1;
+  for(let x=EZ;x<=W-EZ;x+=(W-2*EZ)/10){ctx.beginPath();ctx.moveTo(x,FT);ctx.lineTo(x,FB);ctx.stroke();}
+  ctx.strokeStyle='rgba(255,255,255,.2)';ctx.setLineDash([4,5]);
+  ctx.beginPath();ctx.moveTo(W/2,FT);ctx.lineTo(W/2,FB);ctx.stroke();ctx.setLineDash([]);
+  // LOS
+  ctx.strokeStyle=s.possession===1?'rgba(0,255,136,.5)':'rgba(255,68,85,.5)';
+  ctx.lineWidth=2; ctx.beginPath();ctx.moveTo(s.los,FT);ctx.lineTo(s.los,FB);ctx.stroke();
+  // first down
+  const fdx=s.possession===1?s.los+s.ytg:s.los-s.ytg;
+  ctx.strokeStyle='rgba(255,200,0,.4)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(fdx,FT);ctx.lineTo(fdx,FB);ctx.stroke();
+  // labels
+  ctx.save();ctx.font='bold 10px Orbitron,monospace';ctx.fillStyle='rgba(0,255,136,.3)';ctx.textAlign='center';
+  const m=(FT+FB)/2;
+  ctx.fillText('END',EZ/2,m-8);ctx.fillText('ZONE',EZ/2,m+10);
+  ctx.fillText('END',W-EZ/2,m-8);ctx.fillText('ZONE',W-EZ/2,m+10);
+  ctx.restore();
+}
+function drawPups(){
+  for(const pu of state.pups){
+    const col=pu.type==='speed'?'#00ccff':'#ffcc00';
+    const r=pu.r+Math.sin(pu.pulse*2)*2;
+    ctx.save();ctx.shadowColor=col;ctx.shadowBlur=16;
+    ctx.beginPath();ctx.arc(pu.x,pu.y,r,0,Math.PI*2);
+    ctx.fillStyle=col+'18';ctx.fill();
+    ctx.strokeStyle=col;ctx.lineWidth=2;
+    ctx.globalAlpha=.5+Math.sin(pu.pulse)*.4;ctx.stroke();ctx.globalAlpha=1;ctx.restore();
+    ctx.font=`${r+6}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(pu.type==='speed'?'🚀':'⚡',pu.x,pu.y);
+  }
+}
+function drawBallInAir(){
+  const b=state.ball;
+  if(!b.air)return;
+  ctx.save();ctx.shadowColor='#ffff88';ctx.shadowBlur=12;
+  ctx.fillStyle='#cc8833';ctx.beginPath();
+  ctx.ellipse(b.x,b.y,9,5,Math.atan2(b.vy,b.vx),0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#ffcc55';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
+}
+function drawPlayers(){
+  const s=state;
+  for(const p of s.pl){
+    const stunned=p.stun>0, boosted=p.ball && s.boost[p.team-1]>0;
+    ctx.save();
+    if(stunned)ctx.globalAlpha=.5+Math.sin(Date.now()/55)*.35;
+    ctx.beginPath();ctx.ellipse(p.x,p.y+13,11,4,0,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.fill();
+    if(boosted){ctx.shadowColor='#00ccff';ctx.shadowBlur=18;}
+    if(p.ball){ctx.shadowColor='#ffff00';ctx.shadowBlur=16;}
+    const r=14;
+    const gr=ctx.createRadialGradient(p.x-3,p.y-4,2,p.x,p.y,r);
+    gr.addColorStop(0,p.col);gr.addColorStop(1,p.col+'55');
+    ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fillStyle=gr;ctx.fill();
+    ctx.strokeStyle=p.ball?'#ffee00':p.col+'bb';ctx.lineWidth=p.ball?3:1.5;ctx.stroke();
+    ctx.beginPath();ctx.arc(p.x,p.y,r-4,-Math.PI*.65,Math.PI*.65);
+    ctx.strokeStyle=p.team===1?'#ffffffcc':'#ffcccccc';ctx.lineWidth=2.5;ctx.stroke();
+    if(p.ball){
+      ctx.fillStyle='#e08830';ctx.beginPath();
+      ctx.ellipse(p.x+10,p.y+2,6,3.5,.4,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#ffdd66';ctx.lineWidth=.8;ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+    ctx.font='bold 8px monospace';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(p.role[0].toUpperCase(),p.x,p.y);
+    // team dot above
+    ctx.beginPath();ctx.arc(p.x,p.y-r-3,3,0,Math.PI*2);
+    ctx.fillStyle=p.team===1?'#00ff88':'#ff4455';ctx.fill();
+    // stun
+    if(stunned){
+      ctx.globalAlpha=1;const t=Date.now()/180;ctx.font='10px serif';
+      for(let i=0;i<3;i++){const a=(i/3)*Math.PI*2+t;ctx.fillText('⭐',p.x+Math.cos(a)*19,p.y+Math.sin(a)*19-4);}
+    }
+    ctx.restore();
+  }
+}
+function drawParts(){
+  for(const p of parts){
+    ctx.save();ctx.globalAlpha=p.life/p.ml;
+    if(p.type==='b'){ctx.fillStyle='#ffcc00';ctx.shadowColor='#ffcc00';ctx.shadowBlur=8;
+      ctx.fillRect(p.x-p.sz/2,p.y-p.sz/2,p.sz,p.sz);}
+    else{ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.sz,0,Math.PI*2);ctx.fill();}
+    ctx.restore();
+  }
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────
+function d(a,b){return Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2);}
+function clamp(p){
+  // Allow players into end zones — only stop at canvas edge
+  if(p.x<4)     p.x=4;
+  if(p.x>W-4)   p.x=W-4;
+  if(p.y<FT+8)  p.y=FT+8;
+  if(p.y>FB-8)  p.y=FB-8;
+}
+function ord(n){return n===1?'1ST':n===2?'2ND':n===3?'3RD':'4TH';}
+
+// ── LOOP ──────────────────────────────────────────────────────────
+let raf;
+function loop(ts){
+  const dt=Math.min((ts-lastT)/16.67,3);lastT=ts;
+  update(dt);draw();raf=requestAnimationFrame(loop);
+}
+function startGame(){
+  document.getElementById('title-screen').style.display='none';
+  state=mkState();resetPlay(state);state.possession=1;
+  showMsg('PRESS SPACE TO SNAP THE BALL',999);updHUD(state);
+  lastT=performance.now();raf=requestAnimationFrame(loop);
+}
+function restartGame(){
+  document.getElementById('game-over').style.display='none';
+  state=mkState();resetPlay(state);state.possession=1;
+  showMsg('PRESS SPACE TO SNAP THE BALL',999);updHUD(state);
+}
+</script>
+</body>
+</html>
